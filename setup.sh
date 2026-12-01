@@ -73,8 +73,10 @@ say "4/7 herdr agent skill"
 npx -y skills add herdrdev/herdr --skill herdr -g -y
 
 say "5/7 ttt editor + Auto Save plugin"
+has ttt || curl -sSfL https://raw.githubusercontent.com/eugenioenko/ttt/main/install.sh | sh
+has ttt || { warn "ttt install failed (not found in ~/.local/bin or /usr/local/bin)."; exit 1; }
 herdr plugin list 2>/dev/null | grep -q 'ttt.editor' \
-  || herdr plugin install eugenioenko/ttt/herdr-plugin --yes # also installs the ttt binary
+  || herdr plugin install eugenioenko/ttt/herdr-plugin --yes
 TTT_DIR="$HOME/.config/ttt"; AS_DIR="$TTT_DIR/plugins/ttt-auto-save"
 [ -d "$AS_DIR/.git" ] || git clone --depth 1 https://github.com/Fishason/ttt-auto-save "$AS_DIR"
 # Register the plugin in ttt's plugin list (same entry ttt writes when installed from its UI).
@@ -108,4 +110,12 @@ if [ -n "$REMOTE" ]; then
   echo "Connect with: herdr --remote $REMOTE"
 fi
 
-say "Done. Run: herdr"
+# herdr, ttt and agents install to ~/.local/bin; make sure new shells can find them.
+case "${SHELL##*/}" in zsh) RC="$HOME/.zshrc" ;; bash) RC="$HOME/.bashrc" ;; *) RC="$HOME/.profile" ;; esac
+LINE='export PATH="$HOME/.local/bin:$PATH"'
+if ! grep -qsF "$LINE" "$RC"; then
+  printf '\n# added by ai-coding-setup\n%s\n' "$LINE" >>"$RC"
+  echo "Added ~/.local/bin to PATH in $RC"
+fi
+
+say "Done. Open a new terminal (or run: source $RC), then run: herdr"

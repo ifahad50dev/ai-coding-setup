@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/se
 | 2 | herdr | `curl -fsSL https://herdr.dev/install.sh \| sh` |
 | 3 | Agents (only the ones you pick) | Installs the agent if it's missing, then runs `herdr integration install <agent>` |
 | 4 | Agent skill | `npx skills add herdrdev/herdr --skill herdr -g` |
-| 5 | ttt + Auto Save | `herdr plugin install eugenioenko/ttt/herdr-plugin` (also installs `ttt`), then clones [ttt-auto-save](https://github.com/Fishason/ttt-auto-save) into `~/.config/ttt/plugins` and enables it |
+| 5 | ttt + Auto Save | Installs `ttt`, then `herdr plugin install eugenioenko/ttt/herdr-plugin`, then clones [ttt-auto-save](https://github.com/Fishason/ttt-auto-save) into `~/.config/ttt/plugins` and enables it |
 | 6 | Prefix | Sets `[keys] prefix = "ctrl+a"` in `~/.config/herdr/config.toml`, unless a prefix is already set |
 | 7 | Remote (optional) | Installs herdr on `user@host` over SSH and prints the connect command |
 
@@ -63,7 +63,7 @@ description = "open TTT editor"
 
 ## Notes
 
-- After an install, open a new terminal if a command isn't found yet. The installers add to your PATH, but only new shells pick it up.
+- The script adds `~/.local/bin` (where herdr, ttt and the agents install) to PATH in your `~/.bashrc`, `~/.zshrc` or `~/.profile`. Open a new terminal or `source` that file afterwards, or commands like `ttt` will say "not found".
 - The herdr ttt plugin needs herdr 0.7.0 or newer.
 - If `HERDR_CONFIG_PATH` or `XDG_CONFIG_HOME` is set, the script edits that config file instead.
 - Optional ttt extras: `ripgrep` (`rg`) for search, and git for source control.
