@@ -21,7 +21,7 @@ curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/se
 
 | # | Step | Details |
 |---|------|---------|
-| 1 | Base deps | Installs `curl`, `git`, `node`/`npx` if missing (brew, apt, dnf, pacman, zypper or apk) |
+| 1 | Base deps | Installs `curl` and `git` if missing (brew, apt, dnf, pacman, zypper or apk), plus Node 22 via [nvm](https://github.com/nvm-sh/nvm) if Node is missing or older than 22.20 (the `skills` CLI needs it) |
 | 2 | herdr | `curl -fsSL https://herdr.dev/install.sh \| sh` |
 | 3 | Agents (only the ones you pick) | Installs the agent if it's missing, then runs `herdr integration install <agent>` |
 | 4 | Agent skill | `npx skills add herdrdev/herdr --skill herdr -g` |
@@ -67,3 +67,4 @@ description = "open TTT editor"
 - The herdr ttt plugin needs herdr 0.7.0 or newer.
 - If `HERDR_CONFIG_PATH` or `XDG_CONFIG_HOME` is set, the script edits that config file instead.
 - Optional ttt extras: `ripgrep` (`rg`) for search, and git for source control.
+- If a step fails, the script keeps going with the others and lists the failed steps at the end. Fix the error and re-run; steps that already finished are skipped.
