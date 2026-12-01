@@ -5,6 +5,9 @@
 #   Non-interactive: ... | bash -s -- --agents claude,omp --remote user@host
 # No `set -e` here: each step runs in `step`, so one failing step doesn't skip the rest.
 set -uo pipefail
+# Everything is inside main() so bash reads the whole file before running it. Under `curl | bash`
+# the script arrives on stdin, and a child that reads stdin (npx, installers) would eat the rest.
+main() {
 
 # Agent registry: name|binary|config dir (must exist for herdr integration)|install command
 # Add future agents here (name must be a valid `herdr integration install` target).
@@ -131,6 +134,8 @@ prefix() {
     echo "prefix already set in $cfg: $(grep -E '^[[:space:]]*prefix' "$cfg")"
   elif grep -q '^\[keys\]' "$cfg"; then
     awk '{print} /^\[keys\]/{print "prefix = \"ctrl+a\""}' "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
+  elif grep -Eq '^\[\[?keys\.' "$cfg"; then # e.g. [[keys.command]]: [keys] must come before it
+    awk '!done && /^\[\[?keys\./{print "[keys]\nprefix = \"ctrl+a\"\n"; done=1} {print}' "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
   else
     printf '\n[keys]\nprefix = "ctrl+a"\n' >>"$cfg"
   fi
@@ -150,3 +155,5 @@ if [ ${#FAILED[@]} -gt 0 ]; then
   exit 1
 fi
 say "Done. Open a new terminal (or run: source $RC), then run: herdr"
+}
+main "$@"
