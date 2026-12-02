@@ -1,6 +1,6 @@
 # AI Coding Setup
 
-One command sets up [herdr](https://herdr.dev) (a terminal workspace for AI coding agents), the agents you pick, the herdr agent skill, the [ttt](https://github.com/eugenioenko/ttt) editor with Auto Save, and a `ctrl+a` prefix key.
+One command sets up [herdr](https://herdr.dev) (a terminal workspace for AI coding agents), the agents you pick, the herdr agent skill, the [ttt](https://github.com/eugenioenko/ttt) editor with Auto Save, a `ctrl+a` prefix key, and (on macOS) Cursor/VS Code-style Cmd and Option shortcuts in ttt.
 
 Supports **macOS and Linux**. On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install) (`wsl --install`, then open the Ubuntu terminal).
 
@@ -26,8 +26,9 @@ curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/se
 | 3 | Agents (only the ones you pick) | Installs the agent if it's missing, then runs `herdr integration install <agent>` |
 | 4 | Agent skill | `npx skills add herdrdev/herdr --skill herdr -g` |
 | 5 | ttt + Auto Save | Installs `ttt`, then `herdr plugin install eugenioenko/ttt/herdr-plugin`, then clones [ttt-auto-save](https://github.com/Fishason/ttt-auto-save) into `~/.config/ttt/plugins` and enables it |
-| 6 | Prefix | Sets `[keys] prefix = "ctrl+a"` in `~/.config/herdr/config.toml`, unless a prefix is already set |
-| 7 | Remote (optional) | Installs herdr on `user@host` over SSH and prints the connect command |
+| 6 | Keys | Sets `[keys] prefix = "ctrl+a"` in `~/.config/herdr/config.toml` unless a prefix is already set, and binds `prefix+e` to open ttt in a pane unless `prefix+e` is already bound |
+| 7 | macOS shortcuts (macOS only) | Installs [Ghostty](https://ghostty.org) and JetBrains Mono Nerd Font with Homebrew, sets `keyboard.modifierKey = "control+super"` in `~/.config/ttt/settings.json`, and writes `~/.config/ttt/keybindings.json` and `~/.config/ghostty/config`. Existing files that differ are backed up as `*.bak.<timestamp>` |
+| 8 | Remote (optional) | Installs herdr on `user@host` over SSH and prints the connect command |
 
 ## Agents
 
@@ -50,16 +51,18 @@ curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/se
 | Reload config | `herdr server reload-config` |
 | Herdr plugins | `herdr plugin list` / `herdr plugin update` |
 
-**Open ttt in a herdr pane:** add this to `~/.config/herdr/config.toml` to bind it to `ctrl+a` then `e`:
-```toml
-[[keys.command]]
-key = "prefix+e"
-type = "shell"
-command = "herdr plugin pane open --plugin ttt.editor --entrypoint editor"
-description = "open TTT editor"
-```
+**Open ttt in a herdr pane:** press `ctrl+a` then `e` (the script adds this binding unless `prefix+e` is already bound).
 
 **Auto Save modes:** press `Ctrl+P` in ttt, then pick **Auto Save: Save After Delay** (the default, 1s), **Save When Switching Files**, **Off**, or **Set Delay**.
+
+## macOS shortcuts
+
+Run herdr inside **Ghostty**, not Terminal.app (Terminal.app never passes Cmd keys to programs). In ttt you then get the usual Cursor/VS Code keys: ⌘C/V/X/Z/S/P, ⌘⇧P, ⌘←/→ for line start/end, ⌥←/→ for word jumps, ⌘D/⌘⇧L for multi-cursor, ⌘/ to comment, and so on.
+
+- In ttt, Cmd and Ctrl are the same key (ttt has no Cmd modifier, so Cmd is mapped to Ctrl).
+- Ghostty sends ⌘N, W, K, D, B, J, L, U, 0, comma and ⇧[ / ⇧] to the program in the pane. Use Ghostty's menus (or herdr) for windows and tabs. ⌘Q, ⌘T and ⌘V still belong to Ghostty.
+- In plain shell panes ⌘C does nothing; copy with the mouse instead.
+- Option works as Alt, so ⌥F moves a word instead of opening ttt's File menu.
 
 ## Notes
 

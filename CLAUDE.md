@@ -7,15 +7,16 @@ One-line installer for a herdr-based AI coding setup. macOS and Linux only; Wind
 - One-liner: `curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/setup.sh | bash`
 - Non-interactive: `... | bash -s -- --agents claude,omp --remote user@host`
 
-## What the script does (7 steps)
+## What the script does (8 steps)
 
 1. Installs curl and git (brew/apt/dnf/pacman/zypper/apk), and Node >= 22.20 via nvm if Node is missing or too old. Adds `~/.local/bin` to PATH in the shell rc file. **Fatal if it fails.**
 2. herdr (`curl -fsSL https://herdr.dev/install.sh | sh`). **Fatal if it fails.**
 3. Agents the user picks: installs the agent if it's missing, creates its config dir, then runs `herdr integration install <agent>`.
 4. herdr skill: `npx -y skills add herdrdev/herdr --skill herdr -g -y`
 5. ttt: runs ttt's install.sh, then `herdr plugin install eugenioenko/ttt/herdr-plugin --yes`, then clones Fishason/ttt-auto-save into `~/.config/ttt/plugins/` and adds it to `~/.config/ttt/plugins.ttt.json` (using node).
-6. Sets `[keys] prefix = "ctrl+a"` in the herdr config.toml, unless a prefix is already set.
-7. Optional remote: installs herdr on `user@host` over SSH and prints `herdr --remote user@host`.
+6. Sets `[keys] prefix = "ctrl+a"` in the herdr config.toml, unless a prefix is already set, and appends a `[[keys.command]]` binding `prefix+e` -> open the ttt plugin pane, unless `prefix+e` or `ttt.editor` is already in the file. Then `herdr server reload-config`.
+7. macOS only (skipped elsewhere): installs Ghostty and JetBrains Mono Nerd Font (brew casks), sets `keyboard.modifierKey = "control+super"` in ttt's settings.json (merged with node), writes the full `~/.config/ttt/keybindings.json` and `~/.config/ghostty/config` (backing up a different existing file), then runs `ghostty +validate-config`. Gives Cursor/VS Code-style Cmd/Option shortcuts in ttt via Ghostty -> herdr -> ttt.
+8. Optional remote: installs herdr on `user@host` over SSH and prints `herdr --remote user@host`.
 
 Both questions (which agents, which remote) are asked up front. Re-running is safe: every step skips what's already done.
 
@@ -32,6 +33,10 @@ Add one line to the `AGENTS` array: `name|binary|config dir|install command`. Th
 - **TOML key order:** if config.toml already has `[[keys.command]]` but no `[keys]`, the `[keys] prefix` line has to go *before* the first `[[keys.*]]` section, not at the end of the file.
 - **GitHub serves `raw.githubusercontent.com/.../main/` from a cache for about 5 minutes.** To test a push straight away, use the commit-SHA URL.
 - The herdr ttt plugin only runs on Linux and macOS, and needs herdr >= 0.8.2.
+- **ttt keybindings.json overrides per command:** overriding a command drops all its default keys, so the defaults to keep are listed again. ttt has no `cmd`/`super` modifier; Cmd comes from `modifierKey = "control+super"`, so Cmd+X and Ctrl+X are the same shortcut. Mac keys that differ from Ctrl (Cmd+arrows, Cmd+G, Cmd+Backspace) are translated in the Ghostty config instead.
+- **Ghostty's default `super+arrow_left` sends ctrl+a**, herdr's prefix. The Ghostty override is required.
+- **`ghostty +validate-config` on a TTY writes control codes that wipe earlier output.** Pipe it through `cat`.
+- **Unix socket paths max out at 104 chars on macOS.** Testing with a long fake `HOME` (e.g. the scratchpad) makes herdr fail with `sun_path` errors; use `mktemp -d` for a test HOME.
 - The herdr remote syntax is `herdr --remote user@host`, without `ssh` in front.
 
 ## How to test (do this before saying it works)
