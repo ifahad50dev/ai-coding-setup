@@ -57,6 +57,18 @@ node_ok() {
     process.exit(a>x||(a===x&&b>=y)?0:1)' "$NODE_MIN"
 }
 
+# ---- Questions up front, so the rest can run unattended.
+if [ -z "$SELECTED" ]; then
+  echo; echo "Which agents do you want? (comma-separated numbers, e.g. 1,2; blank = none)"
+  i=1; for a in "${AGENTS[@]}"; do echo "  $i) ${a%%|*}"; i=$((i+1)); done
+  for n in $(ask "> " | tr ',' ' '); do
+    if [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le ${#AGENTS[@]} ]; then
+      SELECTED="$SELECTED,$(cut -d'|' -f1 <<<"${AGENTS[$((n-1))]}")"
+    else warn "ignoring invalid choice: $n"; fi
+  done
+fi
+[ -n "$REMOTE" ] || REMOTE="$(ask "SSH target to set up (user@host, blank = skip): ")"
+
 # ---- Required: everything below depends on these, so failures here stop the script.
 say "1/9 Base dependencies (curl, git, Node >= $NODE_MIN)"
 has curl || pkg_install curl curl || die "could not install curl"
@@ -80,18 +92,6 @@ if has herdr; then echo "herdr already installed: $(herdr --version 2>/dev/null 
 else curl -fsSL https://herdr.dev/install.sh | sh; fi
 has herdr || die "herdr not on PATH after install; open a new shell and re-run."
 
-# ---- Questions up front, so the rest can run unattended.
-if [ -z "$SELECTED" ]; then
-  echo; echo "Which agents do you want? (comma-separated numbers, e.g. 1,2; blank = none)"
-  i=1; for a in "${AGENTS[@]}"; do echo "  $i) ${a%%|*}"; i=$((i+1)); done
-  for n in $(ask "> " | tr ',' ' '); do
-    if [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le ${#AGENTS[@]} ]; then
-      SELECTED="$SELECTED,$(cut -d'|' -f1 <<<"${AGENTS[$((n-1))]}")"
-    else warn "ignoring invalid choice: $n"; fi
-  done
-fi
-[ -n "$REMOTE" ] || REMOTE="$(ask "SSH target to set up (user@host, blank = skip): ")"
-
 # ---- Optional steps: each one can fail without stopping the others.
 install_agent() {
   local name bin cfg cmd; IFS='|' read -r name bin cfg cmd <<<"$1"
@@ -110,7 +110,8 @@ step "4/9 herdr agent skill" skill
 ttt_setup() {
   has ttt || curl -sSfL https://raw.githubusercontent.com/eugenioenko/ttt/main/install.sh | sh
   has ttt || { warn "ttt not found after install"; return 1; }
-  herdr plugin list 2>/dev/null | grep -q 'ttt.editor' || herdr plugin install eugenioenko/ttt/herdr-plugin --yes
+  # Not `grep -q`: it exits early, herdr dies of SIGPIPE, and pipefail reports "not installed".
+  herdr plugin list 2>/dev/null | grep 'ttt.editor' >/dev/null || herdr plugin install eugenioenko/ttt/herdr-plugin --yes
   local dir="$HOME/.config/ttt" as="$HOME/.config/ttt/plugins/ttt-auto-save"
   [ -d "$as/.git" ] || git clone --depth 1 https://github.com/Fishason/ttt-auto-save "$as"
   # Register the plugin in ttt's plugin list (same entry ttt writes when installed from its UI).

@@ -70,7 +70,7 @@ Run herdr inside **Ghostty**, not Terminal.app (Terminal.app never passes Cmd ke
 ## Notes
 
 - The script adds `~/.local/bin` (where herdr, ttt and the agents install) to PATH in your `~/.bashrc`, `~/.zshrc` or `~/.profile`. Open a new terminal or `source` that file afterwards, or commands like `ttt` will say "not found".
-- The herdr ttt plugin needs herdr 0.7.0 or newer.
+- The herdr ttt plugin needs herdr 0.8.2 or newer.
 - If `HERDR_CONFIG_PATH` or `XDG_CONFIG_HOME` is set, the script edits that config file instead.
 - terminal-browser needs a terminal that supports kitty graphics (Ghostty, kitty, iTerm2, WezTerm; not Terminal.app), and on Linux it won't run as root. It sends usage and crash data by default; turn that off with `terminal-browser config set telemetry.usage off` and `terminal-browser config set telemetry.crashReports off`.
 - To use terminal-browser inside `herdr --remote`, run this script on the remote machine too; step 9 only installs herdr there.

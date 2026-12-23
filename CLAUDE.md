@@ -20,7 +20,7 @@ One-line installer for a herdr-based AI coding setup. macOS and Linux only; Wind
 8. Ghostty. Linux with a desktop (`DISPLAY`/`WAYLAND_DISPLAY` set, not WSL): distro package, else snap; no config is written. macOS: installs Ghostty and JetBrains Mono Nerd Font (brew casks), sets `keyboard.modifierKey = "control+super"` in ttt's settings.json (merged with node), writes the full `~/.config/ttt/keybindings.json` and `~/.config/ghostty/config` (backing up a different existing file), then runs `ghostty +validate-config`. Gives Cursor/VS Code-style Cmd/Option shortcuts in ttt via Ghostty -> herdr -> ttt.
 9. Optional remote: installs herdr on `user@host` over SSH and prints `herdr --remote user@host`.
 
-Both questions (which agents, which remote) are asked up front. Re-running is safe: every step skips what's already done.
+Both questions (which agents, which remote) are asked before step 1. Re-running is safe: every step skips what's already done.
 
 ## Adding an agent
 
@@ -39,6 +39,7 @@ Add one line to the `AGENTS` array: `name|binary|config dir|install command`. Th
 - **Ghostty's default `super+arrow_left` sends ctrl+a**, herdr's prefix. The Ghostty override is required.
 - **`ghostty +validate-config` on a TTY writes control codes that wipe earlier output.** Pipe it through `cat`.
 - **Unix socket paths max out at 104 chars on macOS.** Testing with a long fake `HOME` (e.g. the scratchpad) makes herdr fail with `sun_path` errors; use `mktemp -d` for a test HOME.
+- **`cmd | grep -q x` under `pipefail` can report "not found".** grep exits on the first match, `cmd` dies of SIGPIPE (141), and pipefail returns that. It made `herdr plugin list | grep -q ttt.editor` reinstall the plugin on every run. Use `grep x >/dev/null`.
 - **`terminal-browser setup` asks a question on `/dev/tty`**, even under `curl | bash`. Any other command links the skill silently, but only once per version, so step 6 deletes the `setup-version` marker and runs `config path`. It has to run after the agents step: it only links for agents whose config dir exists.
 - The herdr remote syntax is `herdr --remote user@host`, without `ssh` in front.
 
