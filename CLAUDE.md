@@ -3,20 +3,22 @@
 One-line installer for a herdr-based AI coding setup. macOS and Linux only; Windows users run it in WSL (decided by the user, so don't add PowerShell back).
 
 - Repo: https://github.com/ifahad50dev/ai-coding-setup (public: the `curl | bash` one-liner needs a public raw URL)
+- **Herdr TUI only** (the `herdr` binary, repo herdrdev/herdr), decided by the user. Don't add the Herdr app or `herdr-core` (`hc`), or workarounds for them. Example: `PIXEL_SKIP_GRAPHICS_CHECK=1` is only needed under herdr-core; the TUI answers the kitty graphics probe itself.
 - Files: `setup.sh` (the whole installer) and `README.md` (user-facing docs). Keep the README's step and agent tables in sync with `setup.sh`.
 - One-liner: `curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/setup.sh | bash`
 - Non-interactive: `... | bash -s -- --agents claude,omp --remote user@host`
 
-## What the script does (8 steps)
+## What the script does (9 steps)
 
 1. Installs curl and git (brew/apt/dnf/pacman/zypper/apk), and Node >= 22.20 via nvm if Node is missing or too old. Adds `~/.local/bin` to PATH in the shell rc file. **Fatal if it fails.**
 2. herdr (`curl -fsSL https://herdr.dev/install.sh | sh`). **Fatal if it fails.**
 3. Agents the user picks: installs the agent if it's missing, creates its config dir, then runs `herdr integration install <agent>`.
 4. herdr skill: `npx -y skills add herdrdev/herdr --skill herdr -g -y`
 5. ttt: runs ttt's install.sh, then `herdr plugin install eugenioenko/ttt/herdr-plugin --yes`, then clones Fishason/ttt-auto-save into `~/.config/ttt/plugins/` and adds it to `~/.config/ttt/plugins.ttt.json` (using node).
-6. Sets `[keys] prefix = "ctrl+a"` in the herdr config.toml, unless a prefix is already set, and appends a `[[keys.command]]` binding `prefix+e` -> open the ttt plugin pane, unless `prefix+e` or `ttt.editor` is already in the file. Then `herdr server reload-config`.
-7. macOS only (skipped elsewhere): installs Ghostty and JetBrains Mono Nerd Font (brew casks), sets `keyboard.modifierKey = "control+super"` in ttt's settings.json (merged with node), writes the full `~/.config/ttt/keybindings.json` and `~/.config/ghostty/config` (backing up a different existing file), then runs `ghostty +validate-config`. Gives Cursor/VS Code-style Cmd/Option shortcuts in ttt via Ghostty -> herdr -> ttt.
-8. Optional remote: installs herdr on `user@host` over SSH and prints `herdr --remote user@host`.
+6. terminal-browser: runs its install.sh with `TERMINAL_BROWSER_SKIP_SETUP=1`, on Linux installs missing Chromium libraries (apt only) and runs its `apparmor.sh`, then links its agent skill into `~/.claude/skills` and `~/.agents/skills` (omp reads the latter).
+7. Sets `[keys] prefix = "ctrl+a"` in the herdr config.toml, unless a prefix is already set, and appends a `[[keys.command]]` binding `prefix+e` -> open the ttt plugin pane, unless `prefix+e` or `ttt.editor` is already in the file. Sets `kitty_graphics = true` (under `[terminal]`, or in place if the key already exists, even if it was `false`). Then `herdr server reload-config`.
+8. Ghostty. Linux with a desktop (`DISPLAY`/`WAYLAND_DISPLAY` set, not WSL): distro package, else snap; no config is written. macOS: installs Ghostty and JetBrains Mono Nerd Font (brew casks), sets `keyboard.modifierKey = "control+super"` in ttt's settings.json (merged with node), writes the full `~/.config/ttt/keybindings.json` and `~/.config/ghostty/config` (backing up a different existing file), then runs `ghostty +validate-config`. Gives Cursor/VS Code-style Cmd/Option shortcuts in ttt via Ghostty -> herdr -> ttt.
+9. Optional remote: installs herdr on `user@host` over SSH and prints `herdr --remote user@host`.
 
 Both questions (which agents, which remote) are asked up front. Re-running is safe: every step skips what's already done.
 
@@ -37,6 +39,7 @@ Add one line to the `AGENTS` array: `name|binary|config dir|install command`. Th
 - **Ghostty's default `super+arrow_left` sends ctrl+a**, herdr's prefix. The Ghostty override is required.
 - **`ghostty +validate-config` on a TTY writes control codes that wipe earlier output.** Pipe it through `cat`.
 - **Unix socket paths max out at 104 chars on macOS.** Testing with a long fake `HOME` (e.g. the scratchpad) makes herdr fail with `sun_path` errors; use `mktemp -d` for a test HOME.
+- **`terminal-browser setup` asks a question on `/dev/tty`**, even under `curl | bash`. Any other command links the skill silently, but only once per version, so step 6 deletes the `setup-version` marker and runs `config path`. It has to run after the agents step: it only links for agents whose config dir exists.
 - The herdr remote syntax is `herdr --remote user@host`, without `ssh` in front.
 
 ## How to test (do this before saying it works)
@@ -57,4 +60,4 @@ Add one line to the `AGENTS` array: `name|binary|config dir|install command`. Th
 - herdr config: `~/.config/herdr/config.toml` (overridden by `HERDR_CONFIG_PATH` or `XDG_CONFIG_HOME`). After editing it, run `herdr server reload-config` to apply the changes.
 - Installed herdr plugins: `~/.config/herdr/plugins/github-installations/`
 - ttt plugins: `~/.config/ttt/plugins/<name>`, registered in `~/.config/ttt/plugins.ttt.json`
-- Agent config dirs: `~/.claude`, `~/.omp`. They must exist before `herdr integration install` runs.
+- Agent config dirs: `~/.claude`, `~/.omp/agent/extensions` (herdr fails if only `~/.omp` exists). They must exist before `herdr integration install` runs.

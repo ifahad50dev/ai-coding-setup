@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AI coding setup for macOS / Linux: herdr + chosen agents + herdr skill + ttt (with auto save) + prefix.
+# AI coding setup for macOS / Linux: herdr TUI (not the Herdr app) + chosen agents + herdr skill + ttt (with auto save) + terminal-browser + prefix.
 # Windows: run inside WSL.
 # Usage: curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/setup.sh | bash
 #   Non-interactive: ... | bash -s -- --agents claude,omp --remote user@host
@@ -13,7 +13,7 @@ main() {
 # Add future agents here (name must be a valid `herdr integration install` target).
 AGENTS=(
   "claude|claude|$HOME/.claude|curl -fsSL https://claude.ai/install.sh | bash"
-  "omp|omp|$HOME/.omp|curl -fsSL https://omp.sh/install | sh"
+  "omp|omp|$HOME/.omp/agent/extensions|curl -fsSL https://omp.sh/install | sh"
 )
 NODE_MIN="22.20" # required by the `skills` CLI
 
@@ -58,7 +58,7 @@ node_ok() {
 }
 
 # ---- Required: everything below depends on these, so failures here stop the script.
-say "1/8 Base dependencies (curl, git, Node >= $NODE_MIN)"
+say "1/9 Base dependencies (curl, git, Node >= $NODE_MIN)"
 has curl || pkg_install curl curl || die "could not install curl"
 has git  || pkg_install git git   || die "could not install git"
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
@@ -75,7 +75,7 @@ case "${SHELL##*/}" in zsh) RC="$HOME/.zshrc" ;; bash) RC="$HOME/.bashrc" ;; *) 
 LINE='export PATH="$HOME/.local/bin:$PATH"'
 grep -qsF "$LINE" "$RC" || { printf '\n# added by ai-coding-setup\n%s\n' "$LINE" >>"$RC"; echo "Added ~/.local/bin to PATH in $RC"; }
 
-say "2/8 herdr"
+say "2/9 herdr TUI"
 if has herdr; then echo "herdr already installed: $(herdr --version 2>/dev/null || echo ok)"
 else curl -fsSL https://herdr.dev/install.sh | sh; fi
 has herdr || die "herdr not on PATH after install; open a new shell and re-run."
@@ -99,13 +99,13 @@ install_agent() {
   mkdir -p "$cfg"
   herdr integration install "$name"
 }
-[ -n "${SELECTED//,/}" ] || { say "3/8 Agents"; echo "No agents selected; skipping integrations."; }
+[ -n "${SELECTED//,/}" ] || { say "3/9 Agents"; echo "No agents selected; skipping integrations."; }
 for a in "${AGENTS[@]}"; do
-  [[ ",$SELECTED," == *",${a%%|*},"* ]] && step "3/8 Agent: ${a%%|*}" install_agent "$a"
+  [[ ",$SELECTED," == *",${a%%|*},"* ]] && step "3/9 Agent: ${a%%|*}" install_agent "$a"
 done
 
 skill() { npx -y skills add herdrdev/herdr --skill herdr -g -y; }
-step "4/8 herdr agent skill" skill
+step "4/9 herdr agent skill" skill
 
 ttt_setup() {
   has ttt || curl -sSfL https://raw.githubusercontent.com/eugenioenko/ttt/main/install.sh | sh
@@ -125,7 +125,30 @@ if (!all.some(p => p.name === m.name)) {
 }
 JS
 }
-step "5/8 ttt editor + Auto Save plugin" ttt_setup
+step "5/9 ttt editor + Auto Save plugin" ttt_setup
+
+browser() {
+  # Skip the installer's own setup: it asks a question on /dev/tty, and this part runs unattended.
+  has terminal-browser || curl -fsSL https://terminal-browser.sh/install | TERMINAL_BROWSER_SKIP_SETUP=1 bash
+  has terminal-browser || { warn "terminal-browser not found after install"; return 1; }
+  local app="${XDG_DATA_HOME:-$HOME/.local/share}/terminal-browser/app"
+  if [ "$(uname -s)" = Linux ] && [ -d "$app" ]; then
+    if ldd "$app/electron/pixel" | grep 'not found'; then # Chromium's system libraries
+      has apt-get || { warn "Install the libraries listed above with your package manager, then re-run."; return 1; }
+      sudo apt-get update -y
+      local alsa=libasound2; if apt-cache show libasound2t64 >/dev/null 2>&1; then alsa=libasound2t64; fi
+      sudo apt-get install -y libnss3 libgtk-3-0 libgbm1 "$alsa"
+    fi
+    bash "$app/scripts/apparmor.sh" # Ubuntu blocks Chromium's sandbox without this profile
+  fi
+  # Any command except `setup` links the skill without asking, but only once per version. Clearing the
+  # marker makes it link again for agents added since. Claude gets its own link; omp reads ~/.agents/skills.
+  rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/terminal-browser/setup-version"
+  terminal-browser config path >/dev/null
+  [ -f "$HOME/.agents/skills/terminal-browser/SKILL.md" ] || { warn "skill not installed; run: terminal-browser setup"; return 1; }
+  terminal-browser --version
+}
+step "6/9 terminal-browser + agent skill" browser
 
 prefix() {
   local cfg="${HERDR_CONFIG_PATH:-${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml}"
@@ -142,10 +165,18 @@ prefix() {
   if grep -Eq 'ttt\.editor|"prefix\+e"' "$cfg"; then echo "prefix+e already bound in $cfg"
   else printf '\n[[keys.command]]\nkey = "prefix+e"\ntype = "shell"\ncommand = "herdr plugin pane open --plugin ttt.editor --entrypoint editor"\ndescription = "open TTT editor"\n' >>"$cfg"
   fi
+  # Images in panes (terminal-browser needs them). Older configs may have this under [experimental].
+  if grep -Eq '^[[:space:]]*kitty_graphics[[:space:]]*=' "$cfg"; then
+    sed -E 's/^([[:space:]]*kitty_graphics[[:space:]]*=[[:space:]]*)false/\1true/' "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
+  elif grep -q '^\[terminal\]' "$cfg"; then
+    awk '{print} /^\[terminal\]/{print "kitty_graphics = true"}' "$cfg" >"$cfg.tmp" && mv "$cfg.tmp" "$cfg"
+  else
+    printf '\n[terminal]\nkitty_graphics = true\n' >>"$cfg"
+  fi
   herdr config check || true
   herdr server reload-config >/dev/null 2>&1 || true # applies it if a herdr server is running
 }
-step "6/8 herdr keys: prefix = ctrl+a, prefix+e opens ttt" prefix
+step "7/9 herdr config: prefix = ctrl+a, prefix+e opens ttt, images on" prefix
 
 mac_keys() { # Cursor/VS Code-style Cmd/Option shortcuts in ttt: Ghostty -> herdr -> ttt
   has brew || { warn "Homebrew is required for this step: https://brew.sh"; return 1; }
@@ -302,14 +333,24 @@ write_cfg() { # write_cfg <file> < content: writes it, backing up an existing fi
   if [ -f "$1" ] && [ "$(cat "$1")" != "$new" ]; then cp "$1" "$1.bak.$(date +%Y%m%d%H%M%S)"; echo "Backed up old $1"; fi
   printf '%s\n' "$new" >"$1"
 }
-if [ "$(uname -s)" = Darwin ]; then step "7/8 macOS shortcuts (Ghostty + ttt keybindings)" mac_keys
-else say "7/8 macOS shortcuts: skipped (not macOS)"; fi
+ghostty_linux() { # not pkg_install: it prefers brew, whose Ghostty is macOS-only
+  if has ghostty; then echo "Ghostty already installed"; return; fi
+  if   has apt-get; then sudo apt-get update -y; sudo apt-get install -y ghostty && return # Ubuntu 26.04+
+  elif has pacman;  then sudo pacman -S --noconfirm ghostty && return
+  elif has zypper;  then sudo zypper install -y ghostty && return
+  fi
+  if has snap; then sudo snap install ghostty --classic && return; fi
+  warn "No Ghostty package for this distro. Install it by hand: https://ghostty.org/docs/install/binary"; return 1
+}
+if [ "$(uname -s)" = Darwin ]; then step "8/9 Ghostty + macOS shortcuts" mac_keys
+elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ -z "${WSL_DISTRO_NAME:-}" ]; then step "8/9 Ghostty" ghostty_linux
+else say "8/9 Ghostty: skipped (no Linux desktop here)"; fi
 
 remote() {
   ssh -t "$REMOTE" 'command -v herdr >/dev/null || curl -fsSL https://herdr.dev/install.sh | sh'
   echo "Connect with: herdr --remote $REMOTE"
 }
-if [ -n "$REMOTE" ]; then step "8/8 Remote machine: $REMOTE" remote; else say "8/8 Remote machine: skipped"; fi
+if [ -n "$REMOTE" ]; then step "9/9 Remote machine: $REMOTE" remote; else say "9/9 Remote machine: skipped"; fi
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   warn "Finished with failures:"; printf '   - %s\n' "${FAILED[@]}" >&2
