@@ -1,8 +1,10 @@
 # AI Coding Setup
 
-One command sets up the [herdr TUI](https://github.com/herdrdev/herdr) (a terminal workspace for AI coding agents; not the Herdr desktop app), the agents you pick, the herdr agent skill, the [ttt](https://github.com/eugenioenko/ttt) editor with Auto Save, [terminal-browser](https://terminal-browser.com) with its agent skill, the [Ghostty](https://ghostty.org) terminal, a `ctrl+a` prefix key, and (on macOS) Cursor/VS Code-style Cmd and Option shortcuts in ttt.
+One command sets up the [Herdr](https://herdr.dev) desktop app for AI coding agents, the agents you pick, the [ttt](https://github.com/eugenioenko/ttt) editor with Auto Save, and [terminal-browser](https://terminal-browser.com), plus the skills that teach agents to use them. It also adds a few things to Herdr: a key to open ttt, a browser button, and a **Split up** menu item. On macOS you get Cursor/VS Code-style Cmd and Option shortcuts in ttt.
 
-Supports **macOS and Linux**. On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install) (`wsl --install`, then open the Ubuntu terminal).
+Supports **macOS (Apple silicon) and Linux**. On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install) (`wsl --install`, then open the Ubuntu terminal).
+
+**Linux servers and WSL** have no desktop for the app to open on, so they get only herdr-core (`hc`), the program that runs Herdr's terminals. You use them from the Herdr app on another machine.
 
 ## Install
 
@@ -21,58 +23,58 @@ curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/se
 
 | # | Step | Details |
 |---|------|---------|
-| 1 | Base deps | Installs `curl` and `git` if missing (brew, apt, dnf, pacman, zypper or apk), plus Node 22 via [nvm](https://github.com/nvm-sh/nvm) if Node is missing or older than 22.20 (the `skills` CLI needs it) |
-| 2 | herdr TUI | `curl -fsSL https://herdr.dev/install.sh \| sh` |
-| 3 | Agents (only the ones you pick) | Installs the agent if it's missing, then runs `herdr integration install <agent>` |
-| 4 | Agent skill | `npx skills add herdrdev/herdr --skill herdr -g` |
-| 5 | ttt + Auto Save | Installs `ttt`, then `herdr plugin install eugenioenko/ttt/herdr-plugin`, then clones [ttt-auto-save](https://github.com/Fishason/ttt-auto-save) into `~/.config/ttt/plugins` and enables it |
-| 6 | terminal-browser | Installs [terminal-browser](https://github.com/zenbu-labs/terminal-browser) and its agent skill (for Claude Code, and in `~/.agents/skills` for omp and others). On Linux it also adds the AppArmor profile Chromium needs and, with apt, any missing system libraries |
-| 7 | herdr config | Sets `[keys] prefix = "ctrl+a"` in `~/.config/herdr/config.toml` unless a prefix is already set, and binds `prefix+e` to open ttt in a pane unless `prefix+e` is already bound. Turns on images in panes (`[terminal] kitty_graphics = true`), which terminal-browser needs |
-| 8 | Ghostty + macOS shortcuts | Installs [Ghostty](https://ghostty.org), a terminal that can show images, so graphical tools like terminal-browser work inside herdr. **Linux desktops:** from the distro (apt, pacman or zypper) or else snap; skipped on servers and WSL. **macOS:** installs it and JetBrains Mono Nerd Font with Homebrew, sets `keyboard.modifierKey = "control+super"` in `~/.config/ttt/settings.json`, and writes `~/.config/ttt/keybindings.json` and `~/.config/ghostty/config`. Existing files that differ are backed up as `*.bak.<timestamp>` |
-| 9 | Remote (optional) | Installs herdr on `user@host` over SSH and prints the connect command |
+| 1 | Base deps | Installs `curl` and `git` if missing (brew, apt, dnf, pacman, zypper or apk), plus Node 22 via [nvm](https://github.com/nvm-sh/nvm) if Node is missing or older than 22.20 |
+| 2 | Herdr | **Desktop:** `curl -fsSL https://releases.herdr.dev/app/install.sh \| sh`, which also installs herdr-core. The app updates itself after that. **Servers and WSL:** only herdr-core, from `releases.herdr.dev/core/install.sh` |
+| 3 | Agents (only the ones you pick) | Installs the agent if it's missing. Herdr needs no integration for them |
+| 4 | Agent skill | Adds the `herdr-core` skill, which points agents to `hc --skill` and `herdr-app --skill` |
+| 5 | ttt + Auto Save | Installs `ttt`, then clones [ttt-auto-save](https://github.com/Fishason/ttt-auto-save) into `~/.config/ttt/plugins` and enables it |
+| 6 | terminal-browser | Installs [terminal-browser](https://github.com/zenbu-labs/terminal-browser) and its agent skill. With the app, it also adds the `terminal-browser-herdr` skill, a workaround for [a bug](https://github.com/zenbu-labs/terminal-browser/issues/291) that breaks its split and list commands inside Herdr, and `jq`, which that skill uses. On Linux it also adds the AppArmor profile Chromium needs and, with apt, any missing system libraries |
+| 7 | Herdr app | Adds a key that opens ttt, a browser button and a **Split up** menu item (see below). Skipped without a desktop |
+| 8 | macOS shortcuts (macOS only) | Sets `keyboard.modifierKey = "control+super"` in `~/.config/ttt/settings.json` and writes `~/.config/ttt/keybindings.json`. An existing file that differs is backed up as `*.bak.<timestamp>` |
+| 9 | Remote (optional) | `hc machine add user@host --install` copies herdr-core to the machine and adds it to the app |
 
 ## Agents
 
 | Agent | Install command used when it's missing | Config dir |
 |-------|----------------------------------------|------------|
 | `claude` (Claude Code) | `curl -fsSL https://claude.ai/install.sh \| bash` | `~/.claude` |
-| `omp` (oh-my-pi) | `curl -fsSL https://omp.sh/install \| sh` | `~/.omp/agent/extensions` |
+| `omp` (oh-my-pi) | `curl -fsSL https://omp.sh/install \| sh` | `~/.omp` |
 
-**Adding an agent later:** add one line to `AGENTS` at the top of `setup.sh`. The name must be a valid herdr target. Run `herdr integration install --help` to see them all (codex, opencode, cursor, pi, copilot, ...).
+**Adding an agent later:** add one line to `AGENTS` at the top of `setup.sh`.
+
+## What it adds to the Herdr app
+
+- **ttt key:** `Cmd+E` (Linux: `Ctrl+Alt+E`) opens ttt in a new tab.
+- **Browser button:** a globe at the top right, after Files and Changes, opens terminal-browser in a split on the right.
+- **Split up:** in the terminal's right-click menu, after Split down.
+
+The button and the menu item are copies of Herdr's own `sheet-tabs` and `menu` mods (`my-sheet-tabs` and `my-menu`), used by a copy of its `main` layout (`my-layout`). The script switches to `my-layout` when it creates it, unless you've picked a layout other than `main`. To switch yourself, press `Cmd+Shift+L` (Linux: `Ctrl+Shift+L`) until it shows. If a Herdr update changes those mods so the script can't patch them, it says so and skips that item.
+
+If the app has never been opened, the script opens it once so it writes its default files.
 
 ## Day-to-day
 
 | Task | Command |
 |------|---------|
-| Start or attach | `herdr` |
-| Connect to a remote machine | `herdr --remote user@host` (herdr must be installed there first) |
-| Integration status | `herdr integration status` |
-| Update herdr | `herdr update` |
-| Validate config | `herdr config check` |
-| Reload config | `herdr server reload-config` |
-| Herdr plugins | `herdr plugin list` / `herdr plugin update` |
+| Open the window | Open Herdr from your apps, or run `herdr-app` |
+| List terminals and agents | `hc ls` |
+| Other machines | `hc machine ls` |
+| Run an agent on another machine | `hc run --on <machine> --bg claude` |
+| Reset the layout and keys if you break them | `Ctrl+Alt+Shift+Escape` |
 
-**Open ttt in a herdr pane:** press `ctrl+a` then `e` (the script adds this binding unless `prefix+e` is already bound).
-
-**Browser in a pane:** ask your agent to open a page, or run `terminal-browser open <url> --split right`. To see `localhost` on a remote machine, run `terminal-browser open --ssh user@host <url>` on your own machine. Update it with `terminal-browser upgrade`.
+**Browser in a pane:** click the globe, or ask your agent to open a page. Update it with `terminal-browser upgrade`.
 
 **Auto Save modes:** press `Ctrl+P` in ttt, then pick **Auto Save: Save After Delay** (the default, 1s), **Save When Switching Files**, **Off**, or **Set Delay**.
 
-## macOS shortcuts
-
-Run herdr inside **Ghostty**, not Terminal.app (Terminal.app never passes Cmd keys to programs). In ttt you then get the usual Cursor/VS Code keys: ⌘C/V/X/Z/S/P, ⌘⇧P, ⌘←/→ for line start/end, ⌥←/→ for word jumps, ⌘D/⌘⇧L for multi-cursor, ⌘/ to comment, and so on.
-
-- In ttt, Cmd and Ctrl are the same key (ttt has no Cmd modifier, so Cmd is mapped to Ctrl).
-- Ghostty sends ⌘N, W, K, D, B, J, L, U, 0, comma and ⇧[ / ⇧] to the program in the pane. Use Ghostty's menus (or herdr) for windows and tabs. ⌘Q, ⌘T and ⌘V still belong to Ghostty.
-- In plain shell panes ⌘C does nothing; copy with the mouse instead.
-- Option works as Alt, so ⌥F moves a word instead of opening ttt's File menu.
+**macOS shortcuts in ttt:** Cmd and Ctrl are the same key in ttt. The Herdr app keeps its own Cmd shortcuts (`Cmd+P`, `Cmd+D`, `Cmd+W`, `Cmd+B`, `Cmd+F` and others), so those reach the app, not ttt; use Ctrl instead. To give one to ttt, set its action to `"terminal"` in the `terminal` section of `~/.config/herdr-app/keys.json`.
 
 ## Notes
 
-- The script adds `~/.local/bin` (where herdr, ttt and the agents install) to PATH in your `~/.bashrc`, `~/.zshrc` or `~/.profile`. Open a new terminal or `source` that file afterwards, or commands like `ttt` will say "not found".
-- The herdr ttt plugin needs herdr 0.8.2 or newer.
-- If `HERDR_CONFIG_PATH` or `XDG_CONFIG_HOME` is set, the script edits that config file instead.
-- terminal-browser needs a terminal that supports kitty graphics (Ghostty, kitty, iTerm2, WezTerm; not Terminal.app), and on Linux it won't run as root. It sends usage and crash data by default; turn that off with `terminal-browser config set telemetry.usage off` and `terminal-browser config set telemetry.crashReports off`.
-- To use terminal-browser inside `herdr --remote`, run this script on the remote machine too; step 9 only installs herdr there.
+- The script adds `~/.local/bin` (where Herdr, terminal-browser and the agents install) to PATH in your `~/.bashrc`, `~/.zshrc` or `~/.profile`. Open a new terminal or `source` that file afterwards, or commands will say "not found".
+- `--remote` only installs herdr-core on the other machine. Run this script there too if you want the agents, ttt and terminal-browser on it.
+- Once `keys.json` is edited (the script does this to add the ttt key), app updates stop adding new default shortcuts to it. That's Herdr's rule.
+- If `HERDR_APP_HOME` or `XDG_CONFIG_HOME` is set, the script uses that Herdr folder instead of `~/.config/herdr-app`.
+- This setup used to install the herdr TUI and Ghostty. The script no longer installs either, and doesn't remove them from machines that have them.
+- terminal-browser won't run as root on Linux. It sends usage and crash data by default; turn that off with `terminal-browser config set telemetry.usage off` and `terminal-browser config set telemetry.crashReports off`.
 - Optional ttt extras: `ripgrep` (`rg`) for search, and git for source control.
 - If a step fails, the script keeps going with the others and lists the failed steps at the end. Fix the error and re-run; steps that already finished are skipped.
