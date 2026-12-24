@@ -29,6 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/se
 | 4 | Agent skill | Adds the `herdr-core` skill, which points agents to `hc --skill` and `herdr-app --skill` |
 | 5 | ttt + Auto Save | Installs `ttt`, then clones [ttt-auto-save](https://github.com/Fishason/ttt-auto-save) into `~/.config/ttt/plugins` and enables it |
 | 6 | terminal-browser | Installs [terminal-browser](https://github.com/zenbu-labs/terminal-browser) and its agent skill. With the app, it also adds the `terminal-browser-herdr` skill, a workaround for [a bug](https://github.com/zenbu-labs/terminal-browser/issues/291) that breaks its split and list commands inside Herdr, and `jq`, which that skill uses. On Linux it also adds the AppArmor profile Chromium needs and, with apt, any missing system libraries |
+| 6 | Ghostty | Installs [Ghostty](https://ghostty.org), used to [browse through a remote machine](#day-to-day). macOS: Homebrew. Linux: apt, pacman or zypper, or else snap. Skipped without a desktop. No config is written |
 | 7 | Herdr app | Adds a key that opens ttt, a browser button and a **Split up** menu item (see below). Skipped without a desktop |
 | 8 | macOS shortcuts (macOS only) | Sets `keyboard.modifierKey = "control+super"` in `~/.config/ttt/settings.json` and writes `~/.config/ttt/keybindings.json`. An existing file that differs is backed up as `*.bak.<timestamp>` |
 | 9 | Remote (optional) | `hc machine add user@host --install` copies herdr-core to the machine and adds it to the app |
@@ -64,6 +65,18 @@ If the app has never been opened, the script opens it once so it writes its defa
 
 **Browser in a pane:** click the globe, or ask your agent to open a page. Update it with `terminal-browser upgrade`.
 
+**Browsing through a remote machine:** to see a remote machine's `localhost` or anything else on its network, use a separate [Ghostty](https://ghostty.org) window beside the Herdr app. In Ghostty, on your own machine, run:
+
+```sh
+terminal-browser open --ssh user@host localhost:3000
+```
+
+The page loads through the remote machine and shows in Ghostty. Keep using the Herdr app for everything else, including the terminals and agents on that machine. You need:
+
+- **terminal-browser on your own machine:** this script installs it.
+- **SSH access to the remote machine:** check that `ssh user@host` works first.
+- **Ghostty:** this script installs it on macOS and Linux desktops.
+
 **Auto Save modes:** press `Ctrl+P` in ttt, then pick **Auto Save: Save After Delay** (the default, 1s), **Save When Switching Files**, **Off**, or **Set Delay**.
 
 **macOS shortcuts in ttt:** Cmd and Ctrl are the same key in ttt. The Herdr app keeps its own Cmd shortcuts (`Cmd+P`, `Cmd+D`, `Cmd+W`, `Cmd+B`, `Cmd+F` and others), so those reach the app, not ttt; use Ctrl instead. To give one to ttt, set its action to `"terminal"` in the `terminal` section of `~/.config/herdr-app/keys.json`.
@@ -74,7 +87,7 @@ If the app has never been opened, the script opens it once so it writes its defa
 - `--remote` only installs herdr-core on the other machine. Run this script there too if you want the agents, ttt and terminal-browser on it.
 - Once `keys.json` is edited (the script does this to add the ttt key), app updates stop adding new default shortcuts to it. That's Herdr's rule.
 - If `HERDR_APP_HOME` or `XDG_CONFIG_HOME` is set, the script uses that Herdr folder instead of `~/.config/herdr-app`.
-- This setup used to install the herdr TUI and Ghostty. The script no longer installs either, and doesn't remove them from machines that have them.
+- This setup used to install the herdr TUI and set up Ghostty shortcuts for it. It no longer installs the TUI or writes a Ghostty config, and it doesn't remove either from machines that have them.
 - terminal-browser won't run as root on Linux. It sends usage and crash data by default; turn that off with `terminal-browser config set telemetry.usage off` and `terminal-browser config set telemetry.crashReports off`.
 - Optional ttt extras: `ripgrep` (`rg`) for search, and git for source control.
 - If a step fails, the script keeps going with the others and lists the failed steps at the end. Fix the error and re-run; steps that already finished are skipped.

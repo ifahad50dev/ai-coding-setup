@@ -240,6 +240,22 @@ EOF
 }
 step "6/9 terminal-browser + agent skill" browser
 
+install_ghostty() { # for `terminal-browser open --ssh`, which doesn't work well inside the Herdr app
+  if has ghostty || [ -d /Applications/Ghostty.app ]; then echo "Ghostty already installed"; return; fi
+  if [ -n "$IS_MAC" ]; then
+    has brew || { warn "Homebrew is required to install Ghostty: https://brew.sh"; return 1; }
+    brew install --cask ghostty; return
+  fi
+  # Not pkg_install: it prefers brew, whose Ghostty is macOS-only.
+  if   has apt-get; then sudo apt-get update -y; sudo apt-get install -y ghostty && return # Ubuntu 26.04+
+  elif has pacman;  then sudo pacman -S --noconfirm ghostty && return
+  elif has zypper;  then sudo zypper install -y ghostty && return
+  fi
+  if has snap; then sudo snap install ghostty --classic && return; fi
+  warn "No Ghostty package for this distro. Install it by hand: https://ghostty.org/docs/install/binary"; return 1
+}
+if [ -n "$APP_GUI" ]; then step "6/9 Ghostty" install_ghostty; else say "6/9 Ghostty: skipped (no desktop)"; fi
+
 # Herdr app: a key that opens ttt in a new tab, a "Split up" item in the terminal right-click menu and
 # a browser button in the top bar (clones of the shipped `menu` and `sheet-tabs` mods, used by a clone
 # of the `main` layout). The app redraws itself from these files while it runs.

@@ -3,7 +3,7 @@
 One-line installer for an AI coding setup built on the Herdr desktop app. macOS and Linux only; Windows users run it in WSL (decided by the user, so don't add PowerShell back).
 
 - Repo: https://github.com/ifahad50dev/ai-coding-setup (public: the `curl | bash` one-liner needs a public raw URL)
-- **Herdr desktop app only** (`herdr-app`, on herdr-core `hc`), decided by the user on 2026-12-24 after trying cmux and going back. Don't add the older herdr TUI (`herdr`), its plugins, `herdr integration`, its skill or its `ctrl+a` prefix, and don't add Ghostty (it was only there to run the TUI) or cmux.
+- **Herdr desktop app only** (`herdr-app`, on herdr-core `hc`), decided by the user on 2026-12-24 after trying cmux and going back. Don't add the older herdr TUI (`herdr`), its plugins, `herdr integration`, its skill or its `ctrl+a` prefix, and don't add cmux. Ghostty is installed only for `terminal-browser open --ssh` in a window beside the app (the user's workaround for remote browsing); don't bring back its shortcut config.
 - Files: `setup.sh` (the whole installer) and `README.md` (user-facing docs). Keep the README's step and agent tables in sync with `setup.sh`.
 - One-liner: `curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/setup.sh | bash`
 - Non-interactive: `... | bash -s -- --agents claude,omp --remote user@host`
@@ -17,7 +17,7 @@ One-line installer for an AI coding setup built on the Herdr desktop app. macOS 
 3. Agents the user picks: installs the agent if it's missing and creates its config dir.
 4. `herdr-core` skill, written to `~/.claude/skills` and `~/.agents/skills` (omp reads the latter) by `write_skill`, which never overwrites.
 5. ttt: runs ttt's install.sh, then clones Fishason/ttt-auto-save into `~/.config/ttt/plugins/` and adds it to `~/.config/ttt/plugins.ttt.json` (using node).
-6. terminal-browser: runs its install.sh with `TERMINAL_BROWSER_SKIP_SETUP=1`, on Linux installs missing Chromium libraries (apt only) and runs its `apparmor.sh`, then links its agent skill. With `APP_GUI`: installs jq if missing and writes the `terminal-browser-herdr` skill.
+6. terminal-browser: runs its install.sh with `TERMINAL_BROWSER_SKIP_SETUP=1`, on Linux installs missing Chromium libraries (apt only) and runs its `apparmor.sh`, then links its agent skill. With `APP_GUI`: installs jq if missing and writes the `terminal-browser-herdr` skill, then (its own `step`, also numbered 6) installs Ghostty: brew cask on macOS, distro package or else snap on Linux, no config.
 7. `app_keys` (needs `APP_GUI`), in `~/.config/herdr-app` (or `HERDR_APP_HOME`): adds `global["cmd-e"]` (Linux `ctrl-alt-e`; `ctrl-shift-e` is Herdr's own "split down" there) = `tab.new` running `ttt` to keys.json; clones the shipped `menu` mod to `my-menu` with **Split up**, and `sheet-tabs` to `my-sheet-tabs` with a globe button that opens terminal-browser; clones `layouts/main.json` to `my-layout.json` using both; appends notes to `AGENTS.local.md`. Each part is skipped if it's already there. Switches to `my-layout` only when it was just created and the layout is unset or `main`.
 8. macOS only: sets `keyboard.modifierKey = "control+super"` in ttt's settings.json and writes `~/.config/ttt/keybindings.json` (backing up a different existing file).
 9. Optional remote: `hc machine add user@host --install`, skipped if `hc machine ls` already has that target or name.
