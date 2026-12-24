@@ -5,6 +5,7 @@ One-line installer for an AI coding setup built on the Herdr desktop app. macOS 
 - Repo: https://github.com/ifahad50dev/ai-coding-setup (public: the `curl | bash` one-liner needs a public raw URL)
 - **Herdr desktop app only** (`herdr-app`, on herdr-core `hc`), decided by the user on 2026-12-24 after trying cmux and going back. Don't add the older herdr TUI (`herdr`), its plugins, `herdr integration`, its skill or its `ctrl+a` prefix, and don't add cmux. Ghostty is installed only for `terminal-browser open --ssh` in a window beside the app (the user's workaround for remote browsing); don't bring back its shortcut config.
 - Files: `setup.sh` (the whole installer) and `README.md` (user-facing docs). Keep the README's step and agent tables in sync with `setup.sh`.
+- **User's own guide:** `~/OBSIDIAN-VAULT/Technical/AI/IDE Setup/Overview.md` (Obsidian, only on the user's Mac, not in this repo). Read it for how the user actually uses this setup. When a change affects setup steps, tools, shortcuts or remote access, update it in the same task. Keep it short and easy to scan: numbered steps and small tables, no internals. Keep anything the user added.
 - One-liner: `curl -fsSL https://raw.githubusercontent.com/ifahad50dev/ai-coding-setup/main/setup.sh | bash`
 - Non-interactive: `... | bash -s -- --agents claude,omp --remote user@host`
 
